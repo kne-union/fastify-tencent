@@ -15,6 +15,8 @@ fastify-tencent 插件提供了与腾讯云对象存储服务（COS）交互的 
 | uploadFileStream | 上传文件流 |
 | downloadFile | 下载文件 |
 | getFileStream | 获取文件流 |
+| deleteFile | 删除文件 |
+| deleteFiles | 批量删除文件 |
 | getFileLink | 获取文件链接（带签名的URL） |
 
 #### 方法详情
@@ -164,6 +166,30 @@ const stream = fastify.tencent.oss.getFileStream({
 
 // 将流传输到响应
 stream.pipe(reply.raw);
+```
+
+##### deleteFile
+
+删除腾讯云 COS 文件，对象不存在时视为成功，其他错误会抛出。
+
+| 参数名 | 类型 | 必填 | 描述 |
+|-------|------|------|------|
+| options.filename | String | 是 | 文件名 |
+
+```javascript
+await fastify.tencent.services.oss.deleteFile({ filename: 'example.jpg' });
+```
+
+##### deleteFiles
+
+批量删除腾讯云 COS 文件，返回 `{ deleted: string[], failed: { filename: string, message: string }[] }`。
+
+| 参数名 | 类型 | 必填 | 描述 |
+|-------|------|------|------|
+| options.filenames | String[] | 是 | 文件名列表 |
+
+```javascript
+const { deleted, failed } = await fastify.tencent.services.oss.deleteFiles({ filenames: ['a.jpg', 'b.jpg'] });
 ```
 
 ##### getFileLink

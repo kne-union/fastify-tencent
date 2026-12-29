@@ -100,7 +100,68 @@ module.exports = fp(async (fastify, options) => {
     });
   };
 
+  const assertFilename = filename => {
+    if (typeof filename !== 'string' || !filename.trim()) {
+      throw new Error('filename 不能为空');
+    }
+    return filename;
+  };
+
+  const splitBatches = (filenames, size = 1000) => {
+    const list = [...new Set(filenames || [])].map(assertFilename);
+    const batches = [];
+    for (let i = 0; i < list.length; i += size) {
+      batches.push(list.slice(i, i + size));
+    }
+    return batches;
+  };
+
+  const failBatch = (batch, err) => batch.map(filename => ({ filename, message: (err && err.message) || String(err) }));
+
+  const toKey = filename => `${options.oss.baseDir}/${filename}`;
+  const call = (client, method, params) =>
+    new Promise((resolve, reject) => {
+      client[method]({ Bucket: options.oss.bucket, Region: options.oss.region, ...params }, (err, data) => (err ? reject(err) : resolve(data)));
+    });
+
+  const deleteFile = async ({ filename }) => {
+    assertFilename(filename);
+    try {
+      await call(createClient(), 'deleteObject', { Key: toKey(filename) });
+    } catch (err) {
+      if (err.code !== 'NoSuchKey') {
+        throw err;
+      }
+    }
+  };
+
+  const deleteFiles = async ({ filenames }) => {
+    const result = { deleted: [], failed: [] };
+    const batches = splitBatches(filenames);
+    if (!batches.length) {
+      return result;
+    }
+    const client = createClient();
+    for (const batch of batches) {
+      try {
+        const data = await call(client, 'deleteMultipleObject', { Objects: batch.map(filename => ({ Key: toKey(filename) })) });
+        const errors = new Map([].concat(data.Error || []).filter(item => item.Code !== 'NoSuchKey').map(item => [item.Key, item]));
+        batch.forEach(filename => {
+          const err = errors.get(toKey(filename));
+          if (err) {
+            result.failed.push({ filename, message: err.Message || err.Code });
+          } else {
+            result.deleted.push(filename);
+          }
+        });
+      } catch (err) {
+        result.failed.push(...failBatch(batch, err));
+      }
+    }
+    return result;
+  };
+
   services.oss = {
-    createClient, uploadFile, uploadFileStream, getFileLink, downloadFile, getFileStream
+    createClient, uploadFile, uploadFileStream, getFileLink, downloadFile, getFileStream, deleteFile, deleteFiles
   };
 });

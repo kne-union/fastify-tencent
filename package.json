@@ -1,9 +1,10 @@
 {
   "name": "@kne/fastify-tencent",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "对接腾讯云服务",
   "main": "index.js",
   "scripts": {
+    "test": "mocha test/*.test.js",
     "init": "husky",
     "dev": "cd tests && nodemon ./server.js",
     "start": "node ./index.js",
@@ -28,15 +29,15 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kne-union/fastify-aliyun.git"
+    "url": "git+https://github.com/kne-union/fastify-tencent.git"
   },
   "keywords": [],
   "author": "linzp",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/kne-union/fastify-aliyun/issues"
+    "url": "https://github.com/kne-union/fastify-tencent/issues"
   },
-  "homepage": "https://github.com/kne-union/fastify-aliyun#readme",
+  "homepage": "https://github.com/kne-union/fastify-tencent#readme",
   "dependencies": {
     "cos-nodejs-sdk-v5": "^2.15.1",
     "lodash": "^4.17.21"
@@ -45,5 +46,9 @@
     "@kne/fastify-namespace": "*",
     "@kne/fastify-sequelize": "*",
     "fastify-plugin": ">=5"
+  },
+  "devDependencies": {
+    "chai": "^6.2.2",
+    "mocha": "^11.7.5"
   }
 }
